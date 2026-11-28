@@ -8,7 +8,7 @@ cask := "t3-code-mine"
 signing_identity := "Gavin Stark (JBRC9C74U7)"
 release_base_url := "https://github.com/gstark/t3code/releases/download"
 # Hosts whose `t3 service` runs the mine build. `just remotes` updates them.
-remote_hosts := "o4s-dev dds-dev"
+remote_hosts := "gstark-exe o4s-exe dds-exe dds-success"
 
 default:
     @just --list
