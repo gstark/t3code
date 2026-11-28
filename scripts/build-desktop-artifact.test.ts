@@ -37,6 +37,7 @@ import {
   MissingMacPasskeyProvisioningProfileError,
   packWindowsServerAsar,
   preflightWindowsDesktopBuild,
+  renderMacEntitlements,
   renderMacPasskeyEntitlements,
   resolveMacFileExclusions,
   resolveMacWebAuthnEntitlements,
@@ -1451,6 +1452,50 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       provisioningProfilePath: "/tmp/t3code.provisionprofile",
     });
   });
+
+  it("renders base macOS hardened-runtime entitlements without passkey keys", () => {
+    const entitlements = renderMacEntitlements();
+
+    assert.match(entitlements, /<key>com\.apple\.security\.cs\.allow-jit<\/key>\s*<true\/>/u);
+    assert.match(
+      entitlements,
+      /<key>com\.apple\.security\.cs\.allow-unsigned-executable-memory<\/key>\s*<true\/>/u,
+    );
+    assert.match(
+      entitlements,
+      /<key>com\.apple\.security\.cs\.disable-library-validation<\/key>\s*<true\/>/u,
+    );
+    assert.match(entitlements, /<key>com\.apple\.security\.device\.camera<\/key>\s*<true\/>/u);
+    assert.match(entitlements, /<key>com\.apple\.security\.device\.audio-input<\/key>\s*<true\/>/u);
+    assert.notInclude(entitlements, "com.apple.application-identifier");
+    assert.notInclude(entitlements, "com.apple.developer.associated-domains");
+    assert.notInclude(entitlements, "keychain-access-groups");
+    assert.notInclude(entitlements, "com.apple.developer.web-browser.public-key-credential");
+  });
+
+  it.effect(
+    "configures macOS entitlements without a provisioning profile for fork signed builds",
+    () =>
+      Effect.gen(function* () {
+        const config = yield* createBuildConfig(
+          "mac",
+          "dmg",
+          "0.1.9-mine.202611280000",
+          true,
+          false,
+          undefined,
+          {
+            entitlementsPath: "/tmp/stage/entitlements.mac.plist",
+            entitlementsInheritPath: "/tmp/stage/entitlements.mac.inherit.plist",
+          },
+        );
+        const mac = config.mac as Record<string, unknown>;
+
+        assert.equal(mac.entitlements, "/tmp/stage/entitlements.mac.plist");
+        assert.equal(mac.entitlementsInherit, "/tmp/stage/entitlements.mac.inherit.plist");
+        assert.notProperty(mac, "provisioningProfile");
+      }),
+  );
 
   it("normalizes explicit macOS passkey RP domains and renders required entitlements", () => {
     const configuration = resolveMacPasskeySigningConfiguration({
