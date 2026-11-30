@@ -2264,7 +2264,9 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
       return { sessionId, sessionSetupResult };
     });
 
-    if (options.authenticateEagerly === true) {
+    // An agent that advertises no methods needs no sign-in. Antigravity does this when an
+    // admin policy routes it through a custom gateway, and then rejects every method.
+    if (options.authenticateEagerly === true && (initializeResult.authMethods?.length ?? 0) > 0) {
       // The configured method is authoritative here: Antigravity accepts
       // methods (API key, Vertex) it does not list in `initialize`.
       const authenticatePayload = {

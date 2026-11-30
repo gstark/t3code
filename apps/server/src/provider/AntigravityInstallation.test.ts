@@ -241,6 +241,37 @@ const expectPreviousRelease = Effect.fn("test.expectPreviousAntigravityRelease")
   expect((yield* installation.state).installedVersion).toBe(previousVersion);
 });
 
+it.each([
+  {
+    case: "Google sign-in",
+    authMethods: [{ id: "oauth-personal", name: "Log in with Google" }],
+    expected: true,
+  },
+  { case: "an admin gateway policy", authMethods: [], expected: true },
+  {
+    case: "no Google sign-in",
+    authMethods: [{ id: "gemini-api-key", name: "Gemini API key" }],
+    expected: false,
+  },
+] as const)(
+  "identifies the pinned release when it advertises $case",
+  ({ authMethods, expected }) => {
+    const initialized = {
+      protocolVersion: 1,
+      agentInfo: { name: "antigravity-acp", version: "1.4.5" },
+      agentCapabilities: {
+        loadSession: true,
+        sessionCapabilities: { resume: {} },
+        auth: { logout: {} },
+      },
+      authMethods,
+    } as const;
+    expect(AntigravityInstallation.isExpectedAntigravityRelease(initialized, "1.4.5")).toBe(
+      expected,
+    );
+  },
+);
+
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity installation", (it) => {
   it.effect("reports missing Node before downloading the standalone provider runtime", () =>
     Effect.gen(function* () {

@@ -86,8 +86,10 @@ const supportsAcpMcp = process.env.T3_ACP_MCP_ACP === "1";
 const supportsHttpMcp = process.env.T3_ACP_MCP_HTTP === "1";
 const supportsV2Management = process.env.T3_ACP_V2_MANAGEMENT === "1";
 const advertisedAuthMethodId = process.env.T3_ACP_AUTH_METHOD_ID?.trim();
+// Antigravity advertises Google sign-in unless an admin gateway policy is in place.
 const initializeAuthMethodId =
-  advertisedAuthMethodId ?? (supportsSessionLifecycle ? "test" : undefined);
+  advertisedAuthMethodId ??
+  (antigravityProfile ? "oauth-personal" : supportsSessionLifecycle ? "test" : undefined);
 const requiresAuthentication = process.env.T3_ACP_REQUIRE_AUTH === "1";
 const permissionOptionIds = {
   allowOnce: "allow-once",

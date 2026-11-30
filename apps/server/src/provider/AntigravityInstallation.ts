@@ -27,6 +27,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as EffectAcpErrors from "effect-acp/errors";
+import type * as EffectAcpSchema from "effect-acp/compat";
 
 import * as ServerConfig from "../config.ts";
 import { openZipArchive } from "../zipArchive.ts";
@@ -153,6 +154,25 @@ function isAntigravityCli(...candidates: ReadonlyArray<string>) {
 function isRunning(state: ProviderInstallState) {
   return (
     state.phase === "downloading" || state.phase === "extracting" || state.phase === "verifying"
+  );
+}
+
+/** Whether `initialize` came from the pinned Antigravity release T3 Code can drive. */
+export function isExpectedAntigravityRelease(
+  initialized: EffectAcpSchema.InitializeResponse,
+  expectedVersion: string,
+): boolean {
+  const authMethods = initialized.authMethods ?? [];
+  return (
+    initialized.agentInfo?.name === "antigravity-acp" &&
+    initialized.agentInfo.version === expectedVersion &&
+    // Antigravity 1.1.1 may report protocol 2 with legacy ACP; choose wire format from the response shape.
+    (initialized.protocolVersion === 1 || initialized.protocolVersion === 2) &&
+    initialized.agentCapabilities?.loadSession === true &&
+    Boolean(initialized.agentCapabilities.sessionCapabilities?.resume) &&
+    Boolean(initialized.agentCapabilities.auth?.logout) &&
+    // An admin gateway policy (/etc/antigravity/admin_settings.json) advertises no methods.
+    (authMethods.length === 0 || authMethods.some((method) => method.id === "oauth-personal"))
   );
 }
 
@@ -436,16 +456,7 @@ export const makeAntigravityInstallation = Effect.fn("AntigravityInstallation.ma
               : spawner,
         });
         const initialized = yield* runtime.initialize();
-        if (
-          initialized.agentInfo?.name !== "antigravity-acp" ||
-          initialized.agentInfo.version !== expectedVersion ||
-          // Antigravity 1.1.1 may report protocol 2 with legacy ACP; choose wire format from the response shape.
-          (initialized.protocolVersion !== 1 && initialized.protocolVersion !== 2) ||
-          initialized.agentCapabilities?.loadSession !== true ||
-          !initialized.agentCapabilities.sessionCapabilities?.resume ||
-          !initialized.agentCapabilities.auth?.logout ||
-          !initialized.authMethods?.some((method) => method.id === "oauth-personal")
-        ) {
+        if (!isExpectedAntigravityRelease(initialized, expectedVersion)) {
           return yield* installationError(
             "verify",
             "The downloaded runtime did not identify as the expected Google Antigravity release.",

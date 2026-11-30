@@ -595,6 +595,44 @@ describe("AcpSessionRuntime", () => {
     );
   });
 
+  it.effect.each([
+    { advertised: "test", expected: ["initialize", "authenticate", "session/new"] },
+    // Antigravity under an admin gateway policy advertises nothing and rejects every method.
+    { advertised: undefined, expected: ["initialize", "session/new"] },
+  ] as const)(
+    "authenticates eagerly only when the agent advertises a method ($advertised)",
+    ({ advertised, expected }) => {
+      const requestEvents: Array<AcpSessionRuntime.AcpSessionRequestLogEvent> = [];
+      return Effect.gen(function* () {
+        const runtime = yield* AcpSessionRuntime.AcpSessionRuntime;
+        yield* runtime.start();
+        expect(
+          requestEvents.filter((event) => event.status === "started").map((event) => event.method),
+        ).toEqual(expected);
+      }).pipe(
+        Effect.provide(
+          AcpSessionRuntime.layer({
+            authMethodId: "test",
+            authenticateEagerly: true,
+            spawn: {
+              command: mockAgentCommand,
+              args: mockAgentArgs,
+              env: advertised === undefined ? {} : { T3_ACP_AUTH_METHOD_ID: advertised },
+            },
+            cwd: process.cwd(),
+            clientInfo: { name: "t3-test", version: "0.0.0" },
+            requestLogger: (event) =>
+              Effect.sync(() => {
+                requestEvents.push(event);
+              }),
+          }),
+        ),
+        Effect.scoped,
+        Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+      );
+    },
+  );
+
   it.effect("can surface auth-required without authenticating during discovery", () => {
     const requestEvents: Array<AcpSessionRuntime.AcpSessionRequestLogEvent> = [];
     let advertisedAuthMethodName: string | undefined;
