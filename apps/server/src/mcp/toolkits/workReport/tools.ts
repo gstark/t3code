@@ -1,6 +1,6 @@
 import { OrchestratorMcpFailure, ThreadId, WorkReportError } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { Tool, Toolkit } from "effect/ai";
+import { McpSchema, Tool, Toolkit } from "effect/ai";
 
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as WorkReport from "../../../workReport/WorkReport.ts";
@@ -28,7 +28,8 @@ const ListSettledThreadsTool = Tool.make("list_settled_threads", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const GetThreadDigestTool = Tool.make("get_thread_digest", {
   description: `Read a page of one settled thread's turns: the user message, the final assistant message, changed files, and failed commands. Call again with nextCursor until it is null. ${ONLY_REPORT_THREADS}`,
@@ -48,7 +49,8 @@ const GetThreadDigestTool = Tool.make("get_thread_digest", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 const CompleteWorkReportTool = Tool.make("complete_work_report", {
   description: `Mark this work report's time window as reported, so the next report starts where this one ends. Call it once, after every report file is written. ${ONLY_REPORT_THREADS}`,
@@ -60,7 +62,8 @@ const CompleteWorkReportTool = Tool.make("complete_work_report", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, false)
-  .annotate(Tool.OpenWorld, false);
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 export const WorkReportToolkit = Toolkit.make(
   ListSettledThreadsTool,
