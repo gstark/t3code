@@ -53,3 +53,5 @@ node_modules/
 # Recorded walkthroughs
 walkthroughs/videos/
 walkthroughs/.results/
+
+/packages/ssh/.ssh-launcher-test-*/

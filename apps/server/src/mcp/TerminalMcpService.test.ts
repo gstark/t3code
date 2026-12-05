@@ -1,7 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import {
   EnvironmentId,
-  TerminalNotRunningError,
   ProviderInstanceId,
   ThreadId,
   type OrchestrationV2ThreadShell,
@@ -65,11 +64,12 @@ const fixture = Effect.gen(function* () {
           truncated: false,
         };
       }),
-    write: (input, options) =>
+    writeAuthorized: (input, canWrite) =>
       Effect.gen(function* () {
-        if (options?.requireRunning && (yield* Ref.get(status)) !== "running")
-          return yield* new TerminalNotRunningError(input);
+        if ((yield* Ref.get(status)) !== "running") return false;
+        if (!(yield* canWrite)) return false;
         yield* Ref.update(calls, (calls) => [...calls, input]);
+        return true;
       }),
   });
   const layer = TerminalMcpService.layer.pipe(

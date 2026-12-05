@@ -5,12 +5,13 @@ import type {
   WorkspaceServerKind,
 } from "@t3tools/contracts";
 import { connectionRoutes } from "@t3tools/client-runtime/connection";
+import { T, useGT } from "gt-react";
 import { CheckIcon, CopyIcon, GlobeIcon, GlobeLockIcon } from "lucide-react";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { reachableServerScopes } from "../../browser/browserTargetResolver";
-import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { namedClipboardTarget, useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useEnvironment } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
@@ -57,7 +58,10 @@ function ServerAddress(props: {
   readonly kind: WorkspaceServerKind;
   readonly address: WorkspaceServerAddress;
 }) {
-  const { copyToClipboard, isCopied } = useCopyToClipboard({ target: "server address" });
+  const gt = useGT();
+  const { copyToClipboard, isCopied } = useCopyToClipboard({
+    target: namedClipboardTarget(gt`server address`),
+  });
   if (OPENABLE_KINDS.has(props.kind)) {
     return (
       <a
@@ -73,7 +77,7 @@ function ServerAddress(props: {
   return (
     <button
       type="button"
-      aria-label={`Copy ${props.address.url}`}
+      aria-label={gt`Copy ${props.address.url}`}
       onClick={() => copyToClipboard(props.address.url)}
       className="flex w-full min-w-0 items-center gap-1 text-start text-foreground/80 hover:text-foreground"
     >
@@ -95,6 +99,7 @@ export function WorkspaceServersSection(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
 }) {
+  const gt = useGT();
   const [expanded, setExpanded] = useLocalStorage(EXPANDED_KEY, true, Schema.Boolean);
   const query = useEnvironmentQuery(
     serverEnvironment.workspaceServers({
@@ -129,7 +134,7 @@ export function WorkspaceServersSection(props: {
   return (
     <ThreadDetailsSection
       headingId="thread-details-workspace-servers-heading"
-      title="Servers"
+      title={gt`Servers`}
       showHeading={false}
     >
       <CollapsibleSectionHeader
@@ -142,7 +147,7 @@ export function WorkspaceServersSection(props: {
           </span>
         }
       >
-        Servers
+        <T>Servers</T>
       </CollapsibleSectionHeader>
       {expanded ? (
         <ul className="flex flex-col gap-2 px-2.5 pt-1 text-xs">
@@ -165,7 +170,9 @@ export function WorkspaceServersSection(props: {
                     <ServerAddress key={address.url} kind={server.kind} address={address} />
                   ))
                 ) : (
-                  <p className="text-muted-foreground">Not reachable from this device</p>
+                  <p className="text-muted-foreground">
+                    <T>Not reachable from this device</T>
+                  </p>
                 )}
               </li>
             );

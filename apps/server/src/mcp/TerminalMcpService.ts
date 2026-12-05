@@ -1,6 +1,7 @@
 import {
   OrchestratorMcpFailure,
   type TerminalError,
+  TerminalNotRunningError,
   type TerminalReadInput,
   type TerminalReadResult,
   type TerminalSummary,
@@ -99,7 +100,20 @@ const make = Effect.gen(function* () {
     }),
     write: Effect.fn("TerminalMcpService.write")(function (scope: Scope, input: WriteInput) {
       return withAccess(scope, true, (threadId) =>
-        terminals.write({ ...input, threadId }, { requireRunning: true }),
+        terminals
+          .writeAuthorized(
+            { threadId, terminalId: input.terminalId, data: input.data },
+            Effect.succeed(true),
+          )
+          .pipe(
+            Effect.flatMap((written) =>
+              written
+                ? Effect.void
+                : Effect.fail(
+                    new TerminalNotRunningError({ threadId, terminalId: input.terminalId }),
+                  ),
+            ),
+          ),
       );
     }),
   });

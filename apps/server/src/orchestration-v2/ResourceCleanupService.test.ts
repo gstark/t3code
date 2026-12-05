@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import * as ServerConfig from "../config.ts";
+import * as DeviceService from "../device/DeviceService.ts";
 import * as PreviewManager from "../preview/Manager.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -30,6 +31,7 @@ it.effect("revokes a thread's agent terminal access with its terminals", () => {
             Layer.mock(TerminalManager.TerminalManager)({
               close: (input) => Effect.sync(() => void closed.push(input.threadId)),
             }),
+            Layer.mock(DeviceService.DeviceService)({}),
             Layer.mock(PreviewManager.PreviewManager)({}),
             Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
             ServerConfig.layerTest(process.cwd(), { prefix: "t3-resource-cleanup-" }),
