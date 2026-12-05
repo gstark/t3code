@@ -223,9 +223,9 @@ _wait-archives version:
       sleep 30
     done
 
-# Print the newest official (non-nightly, non-preview) release tag
+# Print the newest official (non-nightly, non-preview) release tag on upstream
 _latest-release:
-    @git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1
+    @git ls-remote --tags --refs upstream 'refs/tags/v*' | awk '{sub("^refs/tags/", "", $2); print $2}' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1
 
 _require-mine:
     @[[ "$(git branch --show-current)" == "mine" ]] || { echo "Switch to the mine branch first." >&2; exit 1; }
