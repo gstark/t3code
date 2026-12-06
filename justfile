@@ -6,9 +6,6 @@ fork_repo := "gstark/t3code"
 tap := "gstark/tap"
 cask := "t3-code-mine"
 signing_identity := "Gavin Stark (JBRC9C74U7)"
-release_base_url := "https://github.com/gstark/t3code/releases/download"
-# Hosts whose `t3 service` runs the mine build. `just remotes` updates them.
-remote_hosts := "gstark-exe o4s-exe dds-exe dds-success"
 
 default:
     @just --list
@@ -148,7 +145,7 @@ homebrew: _require-mine
     git -C "$tap_dir" commit -m "{{ cask }} $version"
     git -C "$tap_dir" push
 
-    echo "Released $version. Run 'just install' and 'just remotes' to install it."
+    echo "Released $version. Run 'just install' to install it. Remote hosts update when the desktop app reconnects."
 
 # Install or upgrade the mine build from the Homebrew tap
 install:
@@ -162,31 +159,7 @@ install:
     fi
     echo "Quit and reopen T3 Code to use the new build."
 
-# Switch each remote host's background service to a mine release (default: the newest)
-remotes version="":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    version="{{ version }}"
-    if [[ -z "$version" ]]; then
-      version="$(gh release list -R {{ fork_repo }} -L 1 --json tagName -q '.[0].tagName')"
-    fi
-    version="${version#v}"
-
-    just _wait-archives "$version"
-
-    failed=()
-    for host in {{ remote_hosts }}; do
-      echo "== $host: updating to $version"
-      if ! ssh "$host" "T3CODE_RELEASE_BASE_URL={{ release_base_url }} \$HOME/.local/bin/t3 update $version --yes"; then
-        failed+=("$host")
-      fi
-    done
-    if [[ ${#failed[@]} -gt 0 ]]; then
-      echo "Update failed on: ${failed[*]}" >&2
-      exit 1
-    fi
-
-# Merge a new official release, typecheck, release, install, and update remotes. Pass "force" to build even with no new release
+# Merge a new official release, typecheck, release, and install. Pass "force" to build even with no new release
 update mode="": _require-mine
     #!/usr/bin/env bash
     set -euo pipefail
@@ -204,7 +177,6 @@ update mode="": _require-mine
     pnpm typecheck
     just homebrew
     just install
-    just remotes
 
 # Wait until the mine-cli-archives workflow attaches the Linux archives to a release
 _wait-archives version:
