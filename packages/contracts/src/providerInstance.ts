@@ -66,9 +66,12 @@ export type ProviderInstanceEnvironmentVariable = typeof ProviderInstanceEnviron
 export const ProviderInstanceEnvironment = Schema.Array(ProviderInstanceEnvironmentVariable);
 export type ProviderInstanceEnvironment = typeof ProviderInstanceEnvironment.Type;
 
-/** What drivers receive: every secret reference has been read into a plain value. */
+/** What drivers receive: every secret reference has been read into a plain value; unset removes an inherited key. */
 export type ResolvedProviderInstanceEnvironment = ReadonlyArray<
-  Omit<ProviderInstanceEnvironmentVariable, "value"> & { readonly value: string }
+  Omit<ProviderInstanceEnvironmentVariable, "value"> & {
+    readonly value: string;
+    readonly unset?: true;
+  }
 >;
 
 /** Whether T3 may read this provider's local usage files and sign-in. Unset means not asked yet. */

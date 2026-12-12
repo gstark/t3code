@@ -2280,6 +2280,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:check-secret-source",
       tag: WS_METHODS.serverCheckSecretSource,
     }),
+    checkAgentCliProxyStatus: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:check-agent-cli-proxy-status",
+      tag: WS_METHODS.serverCheckAgentCliProxyStatus,
+    }),
     listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:list-text-generator-models",
       tag: WS_METHODS.serverListTextGeneratorModels,

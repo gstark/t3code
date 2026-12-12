@@ -62,6 +62,7 @@ import {
   TurnItemId,
 } from "./baseSchemas.ts";
 import { SecretSourceCheckResult } from "./settingsSecretValue.ts";
+import { AgentCliProxyStatusResult } from "./agentCliProxy.ts";
 import { SecretReference } from "./secretReference.ts";
 import {
   ProviderAuthCancelInput,
@@ -656,6 +657,7 @@ export const WS_METHODS = {
   serverUpdateSettings: "server.updateSettings",
   serverDiscoverSourceControl: "server.discoverSourceControl",
   serverCheckSecretSource: "server.checkSecretSource",
+  serverCheckAgentCliProxyStatus: "server.checkAgentCliProxyStatus",
   serverSearchAcpRegistry: "server.searchAcpRegistry",
   serverPrepareAcpRegistryAgent: "server.prepareAcpRegistryAgent",
   serverUninstallAcpRegistryManagedBinary: "server.uninstallAcpRegistryManagedBinary",
@@ -1167,6 +1169,12 @@ const WsServerDiscoverSourceControlRpc = Rpc.make(WS_METHODS.serverDiscoverSourc
 const WsServerCheckSecretSourceRpc = Rpc.make(WS_METHODS.serverCheckSecretSource, {
   payload: Schema.Struct({ source: SecretReference }),
   success: SecretSourceCheckResult,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsServerCheckAgentCliProxyStatusRpc = Rpc.make(WS_METHODS.serverCheckAgentCliProxyStatus, {
+  payload: Schema.Struct({ fresh: Schema.optionalKey(Schema.Boolean) }),
+  success: AgentCliProxyStatusResult,
   error: EnvironmentAuthorizationError,
 });
 
@@ -2747,6 +2755,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsPeerLinksPairLinkRpc,
   WsServerDiscoverSourceControlRpc,
   WsServerCheckSecretSourceRpc,
+  WsServerCheckAgentCliProxyStatusRpc,
   WsServerSearchAcpRegistryRpc,
   WsServerPrepareAcpRegistryAgentRpc,
   WsServerUninstallAcpRegistryManagedBinaryRpc,

@@ -81,6 +81,7 @@ export function ProviderAuthenticationSection({
   const usesCredentials =
     provider.driver === "antigravity" &&
     (provider.auth.type === "gemini-api-key" || provider.auth.type === "agent-platform");
+  const usesAgentCliProxy = provider.auth.type === "agent-cli-proxy";
   const accountDescription = active
     ? auth?.phase === "starting"
       ? (auth.message ?? (usesCredentials ? gt`Connecting…` : gt`Starting sign-in…`))
@@ -98,7 +99,9 @@ export function ProviderAuthenticationSection({
       : isDiscovering
         ? gt`Discovering sign-in methods…`
         : needsExternalSetup
-          ? gt`No in-app sign-in advertised. Follow the provider's docs to finish setup.`
+          ? usesAgentCliProxy
+            ? gt`Credentials are managed by Agent CLI Proxy. Sign in on the proxy host.`
+            : gt`No in-app sign-in advertised. Follow the provider's docs to finish setup.`
           : usesCredentials
             ? gt`Connect on ${{ environment: environmentLabel }} to load models.`
             : gt`Sign in on ${{ environment: environmentLabel }}.`;

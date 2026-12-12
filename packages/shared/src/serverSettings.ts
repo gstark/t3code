@@ -410,6 +410,7 @@ export function applyServerSettingsPatch(
     usageModelAliases: usageModelAliasesPatch,
     threadAgentTerminalAccess: threadAgentTerminalAccessPatch,
     mcpServers: mcpServersPatch,
+    agentCliProxy: agentCliProxyPatch,
     // Entry replacement: deepMerge would keep keys the client meant to clear.
     projectSettingsOverrides: projectSettingsOverridesPatch,
     projectAgentBrowserAccessOverrides: _legacyBrowserAccess,
@@ -546,6 +547,26 @@ export function applyServerSettingsPatch(
       : {}),
     ...(patch.providerInstances !== undefined
       ? { providerInstances: patch.providerInstances }
+      : {}),
+    ...(agentCliProxyPatch !== undefined
+      ? {
+          agentCliProxy: {
+            ...current.agentCliProxy,
+            ...(agentCliProxyPatch.mode !== undefined ? { mode: agentCliProxyPatch.mode } : {}),
+            ...(agentCliProxyPatch.url !== undefined ? { url: agentCliProxyPatch.url } : {}),
+            ...(agentCliProxyPatch.token !== undefined ? { token: agentCliProxyPatch.token } : {}),
+            ...(agentCliProxyPatch.instanceBindings !== undefined
+              ? {
+                  instanceBindings: Object.fromEntries(
+                    Object.entries({
+                      ...current.agentCliProxy.instanceBindings,
+                      ...agentCliProxyPatch.instanceBindings,
+                    }).filter(([, value]) => value !== null),
+                  ) as ServerSettings["agentCliProxy"]["instanceBindings"],
+                }
+              : {}),
+          },
+        }
       : {}),
     ...(patch.worktreesDirectory !== undefined &&
     patch.worktreesDirectory !== current.worktreesDirectory

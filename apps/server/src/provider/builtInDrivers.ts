@@ -5,6 +5,7 @@ import {
 import { AntigravityDriver, type AntigravityDriverEnv } from "./Drivers/AntigravityDriver.ts";
 import { ClaudeDriver, type ClaudeDriverEnv } from "./Drivers/ClaudeDriver.ts";
 import { CodexDriver, type CodexDriverEnv } from "./Drivers/CodexDriver.ts";
+import { withAgentCliProxy } from "./agentCliProxy/withAgentCliProxy.ts";
 import { CursorDriver, type CursorDriverEnv } from "@t3tools/provider-cursor/server";
 import { FxDriver, type FxDriverEnv } from "@t3tools/provider-fx/server";
 import { OpenCodeDriver, type OpenCodeDriverEnv } from "@t3tools/provider-opencode/server";
@@ -29,12 +30,12 @@ export type BuiltInDriversEnv =
   | MuseDriverEnv;
 
 export const BUILT_IN_DRIVERS: ReadonlyArray<AnyProviderDriver<BuiltInDriversEnv>> = [
-  CodexDriver,
-  ClaudeDriver,
+  withAgentCliProxy(CodexDriver),
+  withAgentCliProxy(ClaudeDriver),
   CursorDriver,
   FxDriver,
   OpenCodeDriver,
-  AntigravityDriver,
+  withAgentCliProxy(AntigravityDriver),
   KiroDriver,
   PiDriver,
   MuseDriver,

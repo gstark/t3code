@@ -95,6 +95,7 @@ import * as TextGeneration from "./textGeneration/TextGeneration.ts";
 import * as SecretCheck from "./secrets/SecretCheck.ts";
 import * as SecretResolver from "./secrets/SecretResolver.ts";
 import * as ProviderInstanceRegistryHydration from "./provider/ProviderInstanceRegistryHydration.ts";
+import * as AgentCliProxy from "./provider/agentCliProxy/AgentCliProxy.ts";
 import * as ProviderHostPathWatcher from "./provider/ProviderHostPathWatcher.ts";
 import * as ProjectSettingsOverrideSweep from "./provider/ProjectSettingsOverrideSweep.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
@@ -848,7 +849,15 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
     ),
     // One gate for the server, below hydration so the Claude adapter sees it: layers memoize by
     // reference, so the runtime layer shares it.
-    Layer.provideMerge(ProviderInstallationGate.layer),
+    Layer.provideMerge(
+      Layer.merge(
+        ProviderInstallationGate.layer,
+        AgentCliProxy.layer.pipe(
+          Layer.provide(SecretResolver.layer),
+          Layer.provide(layerServerSettings),
+        ),
+      ),
+    ),
     // Provider hydration builds the Claude runner, which reports agents to the same scanner the
     // terminal and preview layers share.
     Layer.provideMerge(layerPortScanner),

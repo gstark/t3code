@@ -1,4 +1,8 @@
-import type { ClaudeSettings, ProviderInstanceEnvironment } from "@t3tools/contracts";
+import type {
+  ClaudeSettings,
+  ProviderInstanceEnvironment,
+  ResolvedProviderInstanceEnvironment,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -69,7 +73,10 @@ const CLAUDE_HOST_SESSION_VARIABLES = [
  */
 export const mergeClaudeProcessEnvironment = Effect.fn("mergeClaudeProcessEnvironment")(function* (
   config: Pick<ClaudeSettings, "homePath" | "enabled">,
-  instanceEnvironment: ProviderInstanceEnvironment | undefined,
+  instanceEnvironment:
+    | ProviderInstanceEnvironment
+    | ResolvedProviderInstanceEnvironment
+    | undefined,
   hostEnvironment: NodeJS.ProcessEnv,
 ) {
   const baseEnvironment: NodeJS.ProcessEnv = {

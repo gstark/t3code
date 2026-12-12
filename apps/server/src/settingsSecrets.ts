@@ -1,4 +1,5 @@
 import {
+  AgentCliProxySettings,
   AntigravitySettings,
   ClaudeSettings,
   CloudSpeechCredentials,
@@ -45,6 +46,7 @@ const textGeneratorSecretFields = secretSettingsFields(TextGeneratorConfig);
 const voiceSecretFields = secretSettingsFields(CloudSpeechCredentials);
 const easDeviceHostSecretFields = secretSettingsFields(EasDeviceHostConfig);
 const simlockDeviceHostSecretFields = secretSettingsFields(SimlockDeviceHostConfig);
+const agentCliProxySecretFields = secretSettingsFields(AgentCliProxySettings);
 const encode = (value: string) => Buffer.from(value, "utf8").toString("base64url");
 
 export interface SettingsSecret {
@@ -248,6 +250,11 @@ function mapSecretFieldGroups(
       voiceSecretFields,
       (provider) => `voice-cloud-${provider}`,
     ) as ServerSettings["cloudSpeechCredentials"],
+    agentCliProxy: mapFields(
+      settings.agentCliProxy,
+      agentCliProxySecretFields,
+      (field) => `agent-cli-proxy-${encode(field)}`,
+    ) as ServerSettings["agentCliProxy"],
     providerInstances,
     sourceControlHosts,
     usageLimitSources,
@@ -366,5 +373,6 @@ export function withoutRedirectedSecrets(
     simlockDeviceHosts: next.simlockDeviceHosts.map((host) =>
       rebound(host, simlockHosts.get(host.id), "agentToken", "gatewayUrl"),
     ),
+    agentCliProxy: rebound(next.agentCliProxy, current.agentCliProxy, "token", "url"),
   };
 }

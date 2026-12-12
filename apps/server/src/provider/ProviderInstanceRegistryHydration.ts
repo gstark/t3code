@@ -15,6 +15,7 @@ import type * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
@@ -26,6 +27,7 @@ import { BUILT_IN_DRIVERS, type BuiltInDriversEnv } from "./builtInDrivers.ts";
 import * as ProviderInstanceRegistry from "./ProviderInstanceRegistry.ts";
 import * as ProviderInstanceRegistryMutator from "./ProviderInstanceRegistryMutator.ts";
 import * as ProviderOrchestrationAdapterInfrastructure from "./ProviderOrchestrationAdapterInfrastructure.ts";
+import * as AgentCliProxy from "./agentCliProxy/AgentCliProxy.ts";
 import * as AcpRegistrySupport from "@t3tools/provider-acp-registry/server/AcpRegistrySupport";
 import * as ProviderHostLive from "./ProviderHostLive.ts";
 import type * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
@@ -143,7 +145,9 @@ export const layerSettingsWatcher = (
     Effect.gen(function* () {
       const mutator = yield* ProviderInstanceRegistryMutator.ProviderInstanceRegistryMutator;
       const serverSettings = yield* Settings.ServerSettingsService;
+      const agentCliProxy = yield* Effect.serviceOption(AgentCliProxy.AgentCliProxy);
       let secretProviders = initialSettings && vaultConfigs(initialSettings);
+      let proxyConfig = initialSettings?.agentCliProxy;
       yield* settingsChanges.pipe(
         Stream.runForEach(() =>
           // The subscription predates the seed read, so a queued change can be
@@ -151,13 +155,31 @@ export const layerSettingsWatcher = (
           serverSettings.getSettings.pipe(
             Effect.flatMap((current) =>
               Effect.gen(function* () {
-                yield* mutator.reconcile(deriveProviderInstanceConfigMap(current));
+                const configMap = deriveProviderInstanceConfigMap(current);
+                yield* mutator.reconcile(configMap);
                 // Reconcile leaves instances parked on an unreadable secret alone,
                 // and a corrected secret provider is what can make them readable.
                 const next = vaultConfigs(current);
                 if (!NodeUtil.isDeepStrictEqual(secretProviders, next)) {
                   secretProviders = next;
                   yield* mutator.reloadSecrets();
+                }
+                if (!NodeUtil.isDeepStrictEqual(proxyConfig, current.agentCliProxy)) {
+                  proxyConfig = current.agentCliProxy;
+                  if (Option.isSome(agentCliProxy)) {
+                    yield* agentCliProxy.value.clearCaches;
+                  }
+                  const affectedIds = Object.entries(configMap)
+                    .filter(
+                      ([, entry]) =>
+                        entry.driver === "claudeAgent" ||
+                        entry.driver === "codex" ||
+                        entry.driver === "antigravity",
+                    )
+                    .map(([id]) => ProviderInstanceId.make(id));
+                  if (affectedIds.length > 0) {
+                    yield* mutator.rebuild(affectedIds);
+                  }
                 }
               }),
             ),

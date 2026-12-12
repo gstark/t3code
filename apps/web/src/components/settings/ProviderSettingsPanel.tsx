@@ -103,6 +103,7 @@ import { ProviderInstanceCard } from "./ProviderInstanceCard";
 import { useSecretSources } from "./SecretSourceInput";
 import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
 import { UsageProviderSettings } from "./UsageProviderSettings";
+import { AgentCliProxySettingsCard } from "./AgentCliProxySettingsCard";
 import { ProviderSetupSection, readAntigravityAuthMethod } from "./ProviderSetupSection";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
@@ -1148,6 +1149,14 @@ export function EnvironmentProviderSettings({
           </div>
         </SettingsGroup>
       </SettingsSection>
+
+      <AgentCliProxySettingsCard
+        key={`agent-cli-proxy:${environmentId}`}
+        environmentId={environmentId}
+        environmentLabel={environmentLabel}
+        settings={settings.agentCliProxy}
+        readOnly={readOnly}
+      />
 
       <UsageProviderSettings
         key={environmentId}

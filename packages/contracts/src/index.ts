@@ -78,6 +78,7 @@ export * from "./worktreeSetup.ts";
 export * from "./workReport.ts";
 export * from "./secretRequest.ts";
 export * from "./agentFeedback.ts";
+export * from "./agentCliProxy.ts";
 export * from "./secretReference.ts";
 export * from "./settingsSecretValue.ts";
 export * from "./clientRpcPermissions.ts";
